@@ -1,0 +1,1587 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#090d16" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="HYBRID OS" />
+  <title>HYBRID OS · Plan Enero</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            appBg: '#090d16',
+            card: '#111827',
+            cardAlt: '#172033',
+            borderSubtle: '#243049',
+            accent: '#38bdf8',
+            accentGreen: '#22c55e',
+            accentAmber: '#f59e0b',
+            accentPurple: '#a855f7'
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    body {
+      background-color: #090d16;
+      color: #f8fafc;
+      font-family: 'Inter', system-ui, sans-serif;
+      overscroll-behavior-y: contain;
+    }
+    .glass-nav {
+      background: rgba(9, 13, 22, 0.92);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen bg-appBg text-slate-100 pb-28">
+  <!-- Encabezado principal -->
+  <header class="sticky top-0 z-30 glass-nav border-b border-borderSubtle/80 px-4 py-3">
+    <div class="max-w-2xl mx-auto flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <!-- Avatar personalizable con foto del usuario -->
+        <label class="relative shrink-0 cursor-pointer group" title="Cambiar foto de perfil">
+          <img id="profileAvatarImg" alt="Foto de Sebastián" class="hidden w-10 h-10 rounded-2xl object-cover border border-sky-400/50" />
+          <div id="profileAvatarFallback" class="w-10 h-10 rounded-2xl bg-cardAlt border border-borderSubtle flex items-center justify-center text-xs font-black text-sky-300">
+            SV
+          </div>
+          <span class="sr-only">Subir foto de perfil</span>
+          <input id="profilePhotoInput" type="file" accept="image/*" onchange="handleProfilePhotoUpload(event)" class="hidden" />
+        </label>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="inline-block w-2.5 h-2.5 rounded-full bg-accentGreen animate-pulse"></span>
+            <h1 class="text-base font-black tracking-tight text-white">HYBRID OS</h1>
+            <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">Enero · Seba</span>
+          </div>
+          <p class="text-[11px] text-slate-400 mt-0.5 truncate" id="headerSubtitle">Hyrox · Fuerza · Ergómetros · Natación Z1 · Nutrición</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" onclick="clearProfilePhoto()" id="clearPhotoBtn" class="hidden px-2 py-1.5 rounded-xl text-[11px] font-bold bg-cardAlt hover:bg-slate-700 text-slate-300 border border-borderSubtle" title="Quitar foto">
+          Sin foto
+        </button>
+        <button type="button" onclick="exportBackup()" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-cardAlt hover:bg-slate-700 text-slate-200 border border-borderSubtle">
+          JSON
+        </button>
+        <button type="button" onclick="resetDemoConfirm()" class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30">
+          Reset
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Banner de aviso no intrusivo -->
+  <div id="toastBanner" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 hidden max-w-md w-[92%] px-4 py-2.5 rounded-2xl bg-cardAlt border border-sky-400/40 text-xs font-semibold text-sky-100 shadow-2xl text-center"></div>
+
+  <!-- Temporizador flotante de descanso -->
+  <div id="restTimerBar" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-40 w-[92%] max-w-md bg-cardAlt border border-amber-400/40 rounded-2xl px-4 py-2.5 shadow-2xl flex items-center justify-between gap-3">
+    <div>
+      <span class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300 block">Descanso activo</span>
+      <span id="restTimerDisplay" class="text-lg font-black text-white tabular-nums">01:30</span>
+    </div>
+    <div class="flex items-center gap-2">
+      <button type="button" onclick="adjustRestTimer(30)" class="px-2.5 py-1.5 rounded-xl text-xs font-bold bg-appBg text-slate-200 border border-borderSubtle">+30s</button>
+      <button type="button" onclick="stopRestTimer()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-500/20 text-rose-200 border border-rose-500/40">Detener</button>
+    </div>
+  </div>
+
+  <!-- Contenido principal -->
+  <main class="max-w-2xl mx-auto px-4 pt-4 space-y-4">
+    <!-- TAB 1: HOY / PLAN SEMANAL -->
+    <section id="tab-plan" class="tab-panel space-y-4">
+      <div class="bg-card border border-borderSubtle rounded-3xl p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-extrabold text-white">Plan Semanal de Enero</h2>
+            <p class="text-xs text-slate-400">Clases Hyrox variables: registra RPE, mueve días si cambia la rutina y guarda sin capturas.</p>
+          </div>
+          <span id="weekRirBadge" class="px-2.5 py-1 rounded-xl text-[11px] font-extrabold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">RIR 3-4</span>
+        </div>
+
+        <div class="grid grid-cols-4 gap-1.5" id="weekSelector">
+          <button type="button" data-week="1" onclick="selectWeek(1)" class="week-btn py-2 rounded-xl text-xs font-extrabold border border-borderSubtle bg-cardAlt text-slate-300">Sem 1</button>
+          <button type="button" data-week="2" onclick="selectWeek(2)" class="week-btn py-2 rounded-xl text-xs font-extrabold border border-borderSubtle bg-cardAlt text-slate-300">Sem 2</button>
+          <button type="button" data-week="3" onclick="selectWeek(3)" class="week-btn py-2 rounded-xl text-xs font-extrabold border border-borderSubtle bg-cardAlt text-slate-300">Sem 3</button>
+          <button type="button" data-week="4" onclick="selectWeek(4)" class="week-btn py-2 rounded-xl text-xs font-extrabold border border-borderSubtle bg-cardAlt text-slate-300">Sem 4</button>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 pt-1">
+          <div class="bg-appBg border border-borderSubtle/80 rounded-2xl p-2.5">
+            <span class="text-[10px] font-bold text-slate-400 uppercase block">Cumplimiento</span>
+            <span id="kpiWeekDone" class="text-base font-black text-emerald-400">0/7</span>
+          </div>
+          <div class="bg-appBg border border-borderSubtle/80 rounded-2xl p-2.5">
+            <span class="text-[10px] font-bold text-slate-400 uppercase block">Piscina Z1</span>
+            <span id="kpiSwimMeters" class="text-base font-black text-sky-400">0 m</span>
+          </div>
+          <div class="bg-appBg border border-borderSubtle/80 rounded-2xl p-2.5">
+            <span class="text-[10px] font-bold text-slate-400 uppercase block">Extras / Fútbol</span>
+            <span id="kpiExtrasCount" class="text-base font-black text-purple-400">0</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="scheduleContainer" class="space-y-3"></div>
+
+      <!-- Registro rápido de entrenamiento extra / partido (ej. fútbol domingo) -->
+      <div class="bg-card border border-borderSubtle rounded-3xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-sm font-extrabold text-white">Extras & Partidos (Fútbol / Otros)</h3>
+            <p class="text-[11px] text-slate-400">Agrega sesiones fuera del plan o sincronízalas desde Apple Watch.</p>
+          </div>
+          <span class="text-[10px] font-bold px-2 py-1 rounded-full bg-purple-500/15 text-purple-300 border border-purple-500/30">Extra</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <input id="extraTitle" type="text" placeholder="Ej. Fútbol 7 con amigos" class="bg-appBg border border-borderSubtle rounded-xl px-3 py-2 text-xs text-white" />
+          <input id="extraDuration" type="number" min="1" placeholder="Minutos (ej. 75)" class="bg-appBg border border-borderSubtle rounded-xl px-3 py-2 text-xs text-white" />
+          <input id="extraCalories" type="number" min="0" placeholder="Kcal (opcional)" class="bg-appBg border border-borderSubtle rounded-xl px-3 py-2 text-xs text-white" />
+          <input id="extraRpe" type="number" min="1" max="10" placeholder="RPE (1-10)" class="bg-appBg border border-borderSubtle rounded-xl px-3 py-2 text-xs text-white" />
+        </div>
+        <button type="button" onclick="addExtraSession()" class="w-full py-2.5 rounded-xl text-xs font-extrabold bg-purple-500/20 hover:bg-purple-500/30 text-purple-200 border border-purple-500/40">
+          + Guardar entrenamiento extra
+        </button>
+        <div id="extrasList" class="space-y-2"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: GYM & ERGÓMETROS & NATACIÓN -->
+    <section id="tab-gym" class="tab-panel hidden space-y-4">
+      <div class="grid grid-cols-3 gap-2 bg-card border border-borderSubtle rounded-2xl p-1.5">
+        <button type="button" data-subtab="legs" onclick="switchGymSubtab('legs')" class="gym-sub-btn py-2 rounded-xl text-xs font-extrabold bg-sky-500/20 text-sky-200">Pierna (Ski/Row)</button>
+        <button type="button" data-subtab="upper" onclick="switchGymSubtab('upper')" class="gym-sub-btn py-2 rounded-xl text-xs font-extrabold text-slate-400">Tren Superior</button>
+        <button type="button" data-subtab="swim" onclick="switchGymSubtab('swim')" class="gym-sub-btn py-2 rounded-xl text-xs font-extrabold text-slate-400">Natación Z1</button>
+      </div>
+
+      <div id="gym-legs" class="gym-subpanel space-y-3"></div>
+      <div id="gym-upper" class="gym-subpanel hidden space-y-3"></div>
+
+      <!-- Calculadora Ergómetros -->
+      <div class="bg-card border border-borderSubtle rounded-3xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-extrabold text-white">Ergómetros · Parcial /500m</h3>
+          <span class="text-[11px] font-bold text-sky-400" id="ergPaceOutput">Pace: --:-- /500m</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <select id="ergMachine" onchange="calcErgPace()" class="bg-appBg border border-borderSubtle rounded-xl px-2.5 py-2 text-xs text-white">
+            <option value="SkiErg">SkiErg</option>
+            <option value="RowErg">RowErg</option>
+          </select>
+          <input id="ergMeters" type="number" min="100" step="50" value="2000" oninput="calcErgPace()" placeholder="Metros" class="bg-appBg border border-borderSubtle rounded-xl px-3 py-2 text-xs text-white" />
+          <input id="ergTimeSec" type="number" min="10" value="440" oninput="calcErgPace()" placeholder="Segundos" class="bg-appBg border border-borderSubtle rounded-xl px-3 py-2 text-xs text-white" />
+        </div>
+        <button type="button" onclick="saveErgLog()" class="w-full py-2.5 rounded-xl text-xs font-extrabold bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-500/40">
+          Registrar marca de ergómetro
+        </button>
+        <div id="ergHistory" class="space-y-2"></div>
+      </div>
+
+      <!-- Sub-pestaña Natación Z1 -->
+      <div id="gym-swim" class="gym-subpanel hidden space-y-3">
+        <div class="bg-card border border-borderSubtle rounded-3xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-extrabold text-white">Natación · Descarga (Z1)</h3>
+              <p class="text-[11px] text-slate-400">Lunes a viernes opcional para soltar piernas y hombros.</p>
+            </div>
+            <span id="swimPaceBadge" class="text-xs font-extrabold text-sky-300">--:-- /100m</span>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" onclick="setSwimPreset(500)" class="flex-1 py-1.5 rounded-xl text-xs font-bold bg-appBg border border-borderSubtle text-slate-200">500m</button>
+            <button type="button" onclick="setSwimPreset(1000)" class="flex-1 py-1.5 rounded-xl text-xs font-bold bg-appBg border border-borderSubtle text-slate-200">1000m</button>
+            <button type="button" onclick="setSwimPreset(1500)" class="flex-1 py-1.5 rounded-xl text-xs font-bold bg-appBg border border-borderSubtle text-slate-200">1500m</button>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <input id="swimMetersInput" type="number" min="50" step="50" value="1000" oninput="updateSwimPacePreview()" placeholder="Metros" class="bg-appBg border border-borderSubtle rounded-xl px-3 py-2 text-xs text-white" />
+            <input id="swimMinutesInput" type="number" min="1" step="0.5" value="25" oninput="updateSwimPacePreview()" placeholder="Minutos" class="bg-appBg border border-borderSubtle rounded-xl px-3 py-2 text-xs text-white" />
+            <select id="swimStrokeInput" class="bg-appBg border border-borderSubtle rounded-xl px-3 py-2 text-xs text-white">
+              <option value="Crol suave">Crol suave</option>
+              <option value="Pecho">Pecho</option>
+              <option value="Espalda">Espalda</option>
+              <option value="Mixto">Mixto</option>
+            </select>
+            <input id="swimHrInput" type="number" min="60" max="200" placeholder="FC media (opcional)" class="bg-appBg border border-borderSubtle rounded-xl px-3 py-2 text-xs text-white" />
+          </div>
+          <label class="flex items-center gap-2 text-xs text-slate-200">
+            <input id="swimZone1Input" type="checkbox" checked class="rounded accent-sky-400" />
+            Confirmar intensidad Zona 1 (descarga)
+          </label>
+          <input id="swimNoteInput" type="text" placeholder="Nota de hombros / sensaciones" class="w-full bg-appBg border border-borderSubtle rounded-xl px-3 py-2 text-xs text-white" />
+          <button type="button" onclick="saveSwimLog()" class="w-full py-2.5 rounded-xl text-xs font-extrabold bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-500/40">
+            Guardar sesión de natación
+          </button>
+        </div>
+        <div id="swimHistory" class="space-y-2"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: DIETA (PAUTA MAITE SOLANO) -->
+    <section id="tab-diet" class="tab-panel hidden space-y-4">
+      <div class="bg-card border border-borderSubtle rounded-3xl p-4 space-y-3">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-extrabold text-white">Pauta Nutricional · Maite Solano</h2>
+            <p class="text-[11px] text-slate-400">Sebastián Valdebenito · 69,7 kg · Meta: rendimiento & recuperación</p>
+          </div>
+          <button type="button" onclick="exportNutritionICS()" class="px-3 py-1.5 rounded-xl text-[11px] font-extrabold bg-sky-500/20 text-sky-200 border border-sky-500/40 shrink-0">
+            Exportar .ICS
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between bg-appBg border border-borderSubtle rounded-2xl px-3 py-2">
+          <span class="text-xs font-semibold text-slate-200">Avisos en app (mientras esté abierta)</span>
+          <button type="button" id="notifToggleBtn" onclick="toggleMealNotifications()" class="px-3 py-1 rounded-xl text-[11px] font-extrabold bg-cardAlt text-slate-300 border border-borderSubtle">Activar</button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 text-[11px]">
+          <div class="bg-appBg/80 border border-borderSubtle/70 rounded-2xl p-2.5">
+            <span class="text-[10px] font-bold uppercase text-cyan-400 block">Porciones / Día</span>
+            <p class="text-slate-200 font-semibold mt-0.5">5 Cereal · 5+1 Prot · 1 Lácteo</p>
+            <p class="text-slate-400">2 Fruta · 2 Verdura · 3 Lípidos · 1 Aceite</p>
+          </div>
+          <div class="bg-appBg/80 border border-borderSubtle/70 rounded-2xl p-2.5">
+            <span class="text-[10px] font-bold uppercase text-amber-400 block">Suplementos & Agua</span>
+            <p class="text-slate-200 font-semibold mt-0.5">Agua: 3 L/día · Creatina: 5g</p>
+            <p class="text-slate-400">Prot: 25g · Omega 3: 2 cáp (AM/PM)</p>
+          </div>
+        </div>
+
+        <!-- Contador rápido de agua -->
+        <div class="flex items-center justify-between bg-appBg border border-borderSubtle rounded-2xl px-3 py-2.5">
+          <div>
+            <span class="text-[10px] font-bold uppercase text-sky-400 block">Hidratación hoy</span>
+            <span id="waterCounterLabel" class="text-sm font-black text-white">0 / 3.0 L</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="addWater(0.25)" class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold bg-sky-500/20 text-sky-200 border border-sky-500/40">+250 ml</button>
+            <button type="button" onclick="addWater(0.5)" class="px-2.5 py-1.5 rounded-xl text-xs font-extrabold bg-sky-500/20 text-sky-200 border border-sky-500/40">+500 ml</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="nutritionMealsContainer" class="space-y-2.5"></div>
+
+      <div class="bg-card border border-borderSubtle rounded-3xl p-4 space-y-2">
+        <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-300">Agregar comida o colación extra</h3>
+        <div class="grid grid-cols-3 gap-2">
+          <input id="newMealTime" type="time" value="19:30" class="bg-appBg border border-borderSubtle rounded-xl px-2.5 py-2 text-xs text-white" />
+          <input id="newMealName" type="text" placeholder="Nombre" class="col-span-2 bg-appBg border border-borderSubtle rounded-xl px-3 py-2 text-xs text-white" />
+        </div>
+        <input id="newMealDesc" type="text" placeholder="Porciones / ejemplo" class="w-full bg-appBg border border-borderSubtle rounded-xl px-3 py-2 text-xs text-white" />
+        <button type="button" onclick="addCustomMeal()" class="w-full py-2 rounded-xl text-xs font-extrabold bg-emerald-500/20 text-emerald-200 border border-emerald-500/40">
+          + Agregar a mi pauta
+        </button>
+      </div>
+    </section>
+
+    <!-- TAB 4: APPLE WATCH SYNC -->
+    <section id="tab-watch" class="tab-panel hidden space-y-4">
+      <div class="bg-card border border-borderSubtle rounded-3xl p-4 space-y-3">
+        <h2 class="text-sm font-extrabold text-white">Apple Watch / Salud Sync (sin pantallazos)</h2>
+        <p class="text-xs text-slate-400">
+          Pega aquí el JSON devuelto por tu Atajo de iOS o carga un archivo <code class="text-sky-300">.json</code>, <code class="text-sky-300">.csv</code> o <code class="text-sky-300">export.xml</code>. Detecta automáticamente <strong>Natación Z1</strong> y <strong>Fútbol / Partidos</strong>.
+        </p>
+
+        <textarea id="watchPayloadInput" rows="5" placeholder='{"workout":"Swimming","durationMin":25,"distanceMeters":1000,"avgHr":118,"kcal":190}' class="w-full bg-appBg border border-borderSubtle rounded-2xl p-3 text-xs text-slate-100 font-mono"></textarea>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="importWatchText()" class="py-2.5 rounded-xl text-xs font-extrabold bg-sky-500/20 hover:bg-sky-500/30 text-sky-200 border border-sky-500/40">
+            Importar texto / JSON
+          </button>
+          <label class="py-2.5 rounded-xl text-xs font-extrabold bg-cardAlt hover:bg-slate-700 text-slate-200 border border-borderSubtle text-center cursor-pointer">
+            Subir archivo (.json/.csv/.xml)
+            <input type="file" accept=".json,.csv,.xml" onchange="handleWatchFile(event)" class="hidden" />
+          </label>
+        </div>
+
+        <div class="bg-appBg border border-borderSubtle/80 rounded-2xl p-3 text-[11px] text-slate-300 space-y-1">
+          <span class="font-extrabold text-emerald-300 block">Atajo rápido de iOS (1 vez):</span>
+          <p>1. En Atajos: <em>Buscar entrenamientos</em> (último) → 2. Formatea tipo, duración, distancia y kcal como JSON → 3. Copia al portapapeles y pégalo aquí.</p>
+        </div>
+      </div>
+
+      <div id="watchHistoryList" class="space-y-2"></div>
+    </section>
+
+    <!-- TAB 5: PROGRESO -->
+    <section id="tab-progress" class="tab-panel hidden space-y-4">
+      <div class="grid grid-cols-2 gap-3">
+        <div class="bg-card border border-borderSubtle rounded-3xl p-4">
+          <span class="text-[10px] font-bold uppercase text-sky-400">Descarga en Piscina (Semanal)</span>
+          <p id="progressSwimTotal" class="text-2xl font-black text-white mt-1">0 m</p>
+          <p id="progressSwimSessions" class="text-xs text-slate-400 mt-0.5">0 sesiones Z1</p>
+        </div>
+        <div class="bg-card border border-borderSubtle rounded-3xl p-4">
+          <span class="text-[10px] font-bold uppercase text-emerald-400">Mejor Parcial /500m</span>
+          <p id="progressBestErg" class="text-2xl font-black text-white mt-1">--:--</p>
+          <p id="progressErgCount" class="text-xs text-slate-400 mt-0.5">0 marcas registradas</p>
+        </div>
+      </div>
+
+      <div class="bg-card border border-borderSubtle rounded-3xl p-4 space-y-2">
+        <h3 class="text-sm font-extrabold text-white">Tonelaje Tren Inferior (Estimado)</h3>
+        <p id="progressLegVolume" class="text-xl font-black text-amber-300">0 kg</p>
+        <p class="text-xs text-slate-400">Suma de series completadas × peso × reps en la sub-pestaña Pierna.</p>
+      </div>
+
+      <div class="bg-card border border-borderSubtle rounded-3xl p-4 space-y-2">
+        <h3 class="text-sm font-extrabold text-white">Restaurar respaldo JSON</h3>
+        <input type="file" accept=".json" onchange="importBackupFile(event)" class="block w-full text-xs text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-extrabold file:bg-sky-500/20 file:text-sky-200" />
+      </div>
+    </section>
+
+    <!-- TAB 6: GEMINI -->
+    <section id="tab-gemini" class="tab-panel hidden space-y-3">
+      <div class="bg-card border border-borderSubtle rounded-3xl p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-extrabold text-white">Gemini Coach</h2>
+            <p class="text-[11px] text-slate-400">Escala WODs de Hyrox, revisa fatiga o ajusta porciones.</p>
+          </div>
+          <button type="button" onclick="clearGeminiChat()" class="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-cardAlt text-slate-300 border border-borderSubtle">Limpiar</button>
+        </div>
+
+        <input id="geminiApiKeyInput" type="password" oninput="saveGeminiKey()" placeholder="Gemini API Key (opcional, guardada local)" class="w-full bg-appBg border border-borderSubtle rounded-xl px-3 py-2 text-xs text-white" />
+
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" onclick="quickGeminiPrompt('Escala el WOD de Hyrox de hoy con RPE 7 para proteger piernas antes de fuerza.')" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-sky-500/15 text-sky-200 border border-sky-500/30">Escalar WOD</button>
+          <button type="button" onclick="quickGeminiPrompt('Revisa mi carga semanal, natación Z1, fútbol extra y adherencia a la pauta de Maite Solano.')" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-200 border border-emerald-500/30">Revisar fatiga</button>
+          <button type="button" onclick="quickGeminiPrompt('Dame 2 intercambios rápidos de colación PM respetando mis porciones diarias.')" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-200 border border-amber-500/30">Colación PM</button>
+        </div>
+
+        <div id="geminiMessages" class="space-y-2.5 max-h-80 overflow-y-auto pr-1"></div>
+
+        <div class="flex gap-2">
+          <input id="geminiPromptInput" type="text" onkeydown="if(event.key==='Enter')sendGeminiMessage()" placeholder="Escribe tu consulta..." class="flex-1 bg-appBg border border-borderSubtle rounded-xl px-3 py-2.5 text-xs text-white" />
+          <button type="button" onclick="sendGeminiMessage()" class="px-4 py-2.5 rounded-xl text-xs font-extrabold bg-sky-500 text-slate-950">Enviar</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Barra de navegación inferior -->
+  <nav class="fixed bottom-0 inset-x-0 z-40 glass-nav border-t border-borderSubtle/80 px-2 py-1.5">
+    <div class="max-w-2xl mx-auto grid grid-cols-6 gap-1">
+      <button type="button" data-tab="plan" onclick="switchTab('plan')" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-[10px] font-extrabold text-sky-400 bg-sky-500/10">
+        <span>Hoy</span>
+      </button>
+      <button type="button" data-tab="gym" onclick="switchTab('gym')" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-[10px] font-extrabold text-slate-400">
+        <span>Gym/Erg</span>
+      </button>
+      <button type="button" data-tab="diet" onclick="switchTab('diet')" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-[10px] font-extrabold text-slate-400">
+        <span>Dieta</span>
+      </button>
+      <button type="button" data-tab="watch" onclick="switchTab('watch')" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-[10px] font-extrabold text-slate-400">
+        <span>Watch</span>
+      </button>
+      <button type="button" data-tab="progress" onclick="switchTab('progress')" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-[10px] font-extrabold text-slate-400">
+        <span>Progreso</span>
+      </button>
+      <button type="button" data-tab="gemini" onclick="switchTab('gemini')" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-[10px] font-extrabold text-slate-400">
+        <span>Gemini</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    const STORAGE_KEY = 'HYBRID_OS_STATE_V1';
+
+    const WEEK_RIR = {
+      1: 'RIR 3-4 · Adaptación',
+      2: 'RIR 3 · Base',
+      3: 'RIR 2-3 · Carga',
+      4: 'RIR 2 · Pico Enero'
+    };
+
+    const DAYS_TEMPLATE = [
+      {
+        key: 'mon',
+        label: 'Lunes',
+        focus: 'Hyrox Variable + Pierna (Ski/Row)',
+        canSwim: true,
+        gymExercises: [
+          { name: 'Sentadilla trasera / Hack', sets: 3, reps: '8', rir: '3-4' },
+          { name: 'Peso muerto rumano (RDL)', sets: 2, reps: '10', rir: '3' },
+          { name: 'Zancadas caminando', sets: 2, reps: '12/pierna', rir: '3' }
+        ],
+        boxingDefault: { enabled: false, rounds: 4, focus: 'Sombra + técnica base', rpe: 6 }
+      },
+      {
+        key: 'tue',
+        label: 'Martes',
+        focus: 'Tren Superior + Core + Boxeo',
+        canSwim: true,
+        gymExercises: [
+          { name: 'Press banca / Mancuernas', sets: 3, reps: '8-10', rir: '3' },
+          { name: 'Remo en polea / Gironda', sets: 3, reps: '10', rir: '3' },
+          { name: 'Press militar hombro', sets: 2, reps: '10', rir: '3-4' }
+        ],
+        boxingDefault: { enabled: true, rounds: 6, focus: 'Manoplas + combinaciones', rpe: 7 }
+      },
+      {
+        key: 'wed',
+        label: 'Miércoles',
+        focus: 'Hyrox Variable + Ergómetros',
+        canSwim: true,
+        gymExercises: [
+          { name: 'Prensa inclinada', sets: 3, reps: '10-12', rir: '3' },
+          { name: 'Curl femoral tumbado', sets: 3, reps: '12', rir: '3' }
+        ],
+        boxingDefault: { enabled: false, rounds: 4, focus: 'Saco suave', rpe: 5 }
+      },
+      {
+        key: 'thu',
+        label: 'Jueves',
+        focus: 'Pierna Fuerza + Transferencia + Boxeo',
+        canSwim: true,
+        gymExercises: [
+          { name: 'Hip thrust / Puente glúteo', sets: 3, reps: '10', rir: '2-3' },
+          { name: 'Gemelos de pie (Ski/Row)', sets: 3, reps: '15', rir: '3' }
+        ],
+        boxingDefault: { enabled: true, rounds: 6, focus: 'Saco + juego de pies', rpe: 7 }
+      },
+      {
+        key: 'fri',
+        label: 'Viernes',
+        focus: 'Hyrox Variable / Motor',
+        canSwim: true,
+        gymExercises: [
+          { name: 'Jalón al pecho / Dominadas', sets: 3, reps: '8-10', rir: '3' },
+          { name: 'Face pulls + Plank', sets: 3, reps: '15 / 45s', rir: '3' }
+        ],
+        boxingDefault: { enabled: false, rounds: 4, focus: 'Movilidad + reflejos', rpe: 6 }
+      },
+      {
+        key: 'sat',
+        label: 'Sábado',
+        focus: 'Simulación / Carrera Suave + Boxeo',
+        canSwim: false,
+        gymExercises: [
+          { name: 'Core anti-rotación (Pallof)', sets: 2, reps: '12/lado', rir: '3-4' }
+        ],
+        boxingDefault: { enabled: true, rounds: 5, focus: 'Técnica libre / sparring suave', rpe: 6 }
+      },
+      {
+        key: 'sun',
+        label: 'Domingo',
+        focus: 'Descanso Activo / Fútbol',
+        canSwim: false,
+        gymExercises: [],
+        boxingDefault: { enabled: false, rounds: 3, focus: 'Descanso / sombra', rpe: 4 }
+      }
+    ];
+
+    const DEFAULT_GYM = {
+      legs: [
+        { id: 'l1', name: 'Sentadilla trasera / Hack', sets: [
+          { weight: 80, reps: 8, done: false },
+          { weight: 85, reps: 8, done: false },
+          { weight: 85, reps: 8, done: false }
+        ]},
+        { id: 'l2', name: 'Peso muerto rumano (RDL)', sets: [
+          { weight: 70, reps: 10, done: false },
+          { weight: 75, reps: 10, done: false }
+        ]},
+        { id: 'l3', name: 'Zancadas caminando (foco Ski/Row)', sets: [
+          { weight: 24, reps: 12, done: false },
+          { weight: 24, reps: 12, done: false }
+        ]}
+      ],
+      upper: [
+        { id: 'u1', name: 'Press banca / Mancuernas', sets: [
+          { weight: 55, reps: 10, done: false },
+          { weight: 60, reps: 8, done: false }
+        ]},
+        { id: 'u2', name: 'Remo en polea / Gironda', sets: [
+          { weight: 60, reps: 10, done: false },
+          { weight: 65, reps: 10, done: false }
+        ]},
+        { id: 'u3', name: 'Press militar hombro', sets: [
+          { weight: 35, reps: 10, done: false },
+          { weight: 35, reps: 10, done: false }
+        ]}
+      ]
+    };
+
+    const DEFAULT_NUTRITION_MEALS = [
+      { id: 'm1', time: '07:00', name: 'Desayuno', desc: '1 cereal + 2 proteínas + bebestible · Ej: 2 pan integral + 2 huevos revueltos + café', reminder: true, done: false },
+      { id: 'm2', time: '10:30', name: 'Colación AM', desc: '1 scoop proteína (25g) + 5g creatina + 1 cereal (ej. barrita proteica)', reminder: true, done: false },
+      { id: 'm3', time: '14:00', name: 'Almuerzo', desc: '1 verdura general + 1 cereal + 2 proteínas · Ej: espárragos + 3/4 taza quinoa + salmón', reminder: true, done: false },
+      { id: 'm4', time: '17:30', name: 'Colación PM', desc: '1 lácteo descremado + 1 cereal + 2 frutas + 2 lípidos · Ej: yogurt protein + avena + chía', reminder: true, done: false },
+      { id: 'm5', time: '21:30', name: 'Cena', desc: '1 verdura libre + 1 proteína + 1 lípido · Ej: fajita XL + pollo + palta', reminder: true, done: false },
+      { id: 'm6', time: '00:00', name: 'Colación SOS*', desc: 'Solo si hay fatiga: 1 fruta, 1 lácteo descremado o frutos secos', reminder: false, done: false }
+    ];
+
+    function cloneDefault(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    function createDefaultState() {
+      const weeks = {};
+      [1, 2, 3, 4].forEach((w) => {
+        weeks[w] = {};
+        DAYS_TEMPLATE.forEach((d) => {
+          weeks[w][d.key] = {
+            done: false,
+            rpe: 7,
+            note: '',
+            swim: { enabled: false, meters: 1000, minutes: 25, stroke: 'Crol suave', rpe: 3, hr: '' },
+            boxing: { ...(d.boxingDefault || { enabled: false, rounds: 5, focus: 'Saco / técnica', rpe: 6 }), done: false },
+            exercises: (d.gymExercises || []).map((ex, i) => ({
+              id: `${d.key}_ex_${i}`,
+              name: ex.name,
+              sets: ex.sets,
+              reps: ex.reps,
+              rir: ex.rir,
+              done: false
+            }))
+          };
+        });
+      });
+      return {
+        currentWeek: 1,
+        weeks,
+        gym: cloneDefault(DEFAULT_GYM),
+        ergLogs: [],
+        swimLogs: [],
+        extras: [],
+        watchLogs: [],
+        waterLiters: 0,
+        meals: cloneDefault(DEFAULT_NUTRITION_MEALS),
+        notificationsEnabled: false,
+        notifiedToday: {},
+        geminiKey: '',
+        profilePhoto: '',
+        geminiChat: [
+          { role: 'model', text: 'Listo, Seba. Tengo tu plan de enero, natación Z1, fútbol extra y la pauta de Maite Solano cargados.' }
+        ]
+      };
+    }
+
+    let state = loadState();
+    let restTimerInterval = null;
+    let restSecondsLeft = 0;
+    let mealNotifInterval = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createDefaultState();
+        const parsed = JSON.parse(raw);
+        return { ...createDefaultState(), ...parsed };
+      } catch (err) {
+        return createDefaultState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        showToast('No se pudo guardar en localStorage');
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toastBanner');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    // Personalización: comprime la foto a un avatar liviano para guardarla en localStorage
+    function handleProfilePhotoUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/')) {
+        showToast('Selecciona una imagen válida');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          try {
+            const size = 160;
+            const canvas = document.createElement('canvas');
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext('2d');
+            const minSide = Math.min(img.width, img.height);
+            const sx = (img.width - minSide) / 2;
+            const sy = (img.height - minSide) / 2;
+            ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+            state.profilePhoto = canvas.toDataURL('image/jpeg', 0.82);
+            saveState();
+            renderProfilePhoto();
+            showToast('Foto de perfil actualizada');
+          } catch (err) {
+            showToast('No se pudo procesar la foto');
+          }
+        };
+        img.src = String(reader.result || '');
+      };
+      reader.readAsDataURL(file);
+      event.target.value = '';
+    }
+
+    function clearProfilePhoto() {
+      state.profilePhoto = '';
+      saveState();
+      renderProfilePhoto();
+      showToast('Foto de perfil quitada');
+    }
+
+    function renderProfilePhoto() {
+      const img = document.getElementById('profileAvatarImg');
+      const fallback = document.getElementById('profileAvatarFallback');
+      const clearBtn = document.getElementById('clearPhotoBtn');
+      if (!img || !fallback || !clearBtn) return;
+
+      if (state.profilePhoto) {
+        img.src = state.profilePhoto;
+        img.classList.remove('hidden');
+        fallback.classList.add('hidden');
+        clearBtn.classList.remove('hidden');
+      } else {
+        img.removeAttribute('src');
+        img.classList.add('hidden');
+        fallback.classList.remove('hidden');
+        clearBtn.classList.add('hidden');
+      }
+    }
+
+    function importWatchText() {
+      const raw = document.getElementById('watchPayloadInput')?.value.trim();
+      if (!raw) {
+        showToast('Pega un JSON o resumen de Apple Watch');
+        return;
+      }
+      try {
+        const parsed = JSON.parse(raw);
+        const list = Array.isArray(parsed) ? parsed : [parsed];
+        list.forEach(ingestWatchRecord);
+        document.getElementById('watchPayloadInput').value = '';
+      } catch (e) {
+        const durMatch = raw.match(/(\d+)\s*min/i);
+        ingestWatchRecord({
+          workout: raw.slice(0, 40),
+          durationMin: durMatch ? Number(durMatch[1]) : 45
+        });
+        document.getElementById('watchPayloadInput').value = '';
+      }
+    }
+
+    function handleWatchFile(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const txt = String(reader.result || '');
+        if (file.name.endsWith('.json')) {
+          try {
+            const parsed = JSON.parse(txt);
+            const list = Array.isArray(parsed) ? parsed : [parsed];
+            list.forEach(ingestWatchRecord);
+          } catch (e) {
+            showToast('JSON inválido');
+          }
+        } else {
+          const typeMatch = txt.match(/(swim|nataci|soccer|f[uú]tbol|football)/i);
+          ingestWatchRecord({
+            workout: typeMatch ? typeMatch[0] : file.name,
+            durationMin: 45,
+            source: file.name
+          });
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function ingestWatchRecord(item) {
+      const type = String(item.workout || item.type || 'Entrenamiento').trim();
+      const durationMin = Number(item.durationMin || item.duration || 45);
+      const distanceMeters = Number(item.distanceMeters || item.distance || 0);
+      const avgHr = item.avgHr || '';
+      const kcal = Number(item.kcal || item.calories || 0);
+      const lower = type.toLowerCase();
+
+      let mapped = 'General';
+      if (lower.includes('swim') || lower.includes('natac') || lower.includes('pool')) {
+        mapped = 'Natación Z1';
+        state.swimLogs.unshift({
+          id: 'sw_w_' + Date.now(),
+          meters: distanceMeters || 1000,
+          minutes: durationMin,
+          stroke: 'Apple Watch',
+          hr: avgHr,
+          zone1: true,
+          note: 'Sincronizado desde Apple Watch',
+          date: new Date().toLocaleDateString('es-CL')
+        });
+      } else if (lower.includes('soccer') || lower.includes('football') || lower.includes('fútbol') || lower.includes('futbol')) {
+        mapped = 'Fútbol / Partido';
+        state.extras.unshift({
+          id: 'ex_w_' + Date.now(),
+          title: type,
+          duration: durationMin,
+          calories: kcal,
+          rpe: 8,
+          date: new Date().toLocaleDateString('es-CL')
+        });
+      }
+
+      state.watchLogs.unshift({
+        id: 'w_' + Date.now(),
+        type,
+        mapped,
+        durationMin,
+        distanceMeters,
+        avgHr,
+        kcal,
+        date: new Date().toLocaleDateString('es-CL')
+      });
+
+      saveState();
+      renderWatchLogs();
+      renderSchedule();
+      showToast(`Importado: ${mapped}`);
+    }
+
+    function renderWatchLogs() {
+      const el = document.getElementById('watchHistoryList');
+      if (!state.watchLogs.length) {
+        el.innerHTML = '<p class="text-xs text-slate-500">Sin sincronizaciones aún.</p>';
+        return;
+      }
+      el.innerHTML = state.watchLogs.map((w) => `
+        <div class="bg-card border border-borderSubtle rounded-2xl p-3 text-xs flex items-center justify-between">
+          <div>
+            <span class="font-extrabold text-white">${escapeHtml(w.type)}</span>
+            <span class="ml-2 text-[10px] px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300">${escapeHtml(w.mapped)}</span>
+            <p class="text-slate-400 mt-0.5">${w.durationMin} min${w.distanceMeters ? ` · ${w.distanceMeters} m` : ''}${w.kcal ? ` · ${w.kcal} kcal` : ''}</p>
+          </div>
+          <span class="text-[10px] text-slate-500">${w.date}</span>
+        </div>
+      `).join('');
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-panel').forEach((panel) => {
+        panel.classList.toggle('hidden', panel.id !== `tab-${tabName}`);
+      });
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        const active = btn.dataset.tab === tabName;
+        btn.classList.toggle('text-sky-400', active);
+        btn.classList.toggle('bg-sky-500/10', active);
+        btn.classList.toggle('text-slate-400', !active);
+      });
+      if (tabName === 'progress') renderProgress();
+    }
+
+    function switchGymSubtab(subtab) {
+      ['legs', 'upper', 'swim'].forEach((key) => {
+        const el = document.getElementById(`gym-${key}`);
+        if (el) el.classList.toggle('hidden', key !== subtab);
+      });
+      document.querySelectorAll('.gym-sub-btn').forEach((btn) => {
+        const active = btn.dataset.subtab === subtab;
+        btn.classList.toggle('bg-sky-500/20', active);
+        btn.classList.toggle('text-sky-200', active);
+        btn.classList.toggle('text-slate-400', !active);
+      });
+    }
+
+    function startRestTimer(seconds) {
+      restSecondsLeft = Math.max(5, Number(seconds) || 90);
+      document.getElementById('restTimerBar').classList.remove('hidden');
+      updateRestTimerDisplay();
+      clearInterval(restTimerInterval);
+      restTimerInterval = setInterval(() => {
+        restSecondsLeft -= 1;
+        if (restSecondsLeft <= 0) {
+          stopRestTimer();
+          showToast('Descanso terminado');
+          return;
+        }
+        updateRestTimerDisplay();
+      }, 1000);
+    }
+
+    function adjustRestTimer(delta) {
+      restSecondsLeft = Math.max(0, restSecondsLeft + Number(delta || 0));
+      updateRestTimerDisplay();
+    }
+
+    function stopRestTimer() {
+      clearInterval(restTimerInterval);
+      restTimerInterval = null;
+      restSecondsLeft = 0;
+      document.getElementById('restTimerBar').classList.add('hidden');
+    }
+
+    function updateRestTimerDisplay() {
+      const m = Math.floor(restSecondsLeft / 60).toString().padStart(2, '0');
+      const s = (restSecondsLeft % 60).toString().padStart(2, '0');
+      document.getElementById('restTimerDisplay').textContent = `${m}:${s}`;
+    }
+
+    function selectWeek(weekNum) {
+      state.currentWeek = Number(weekNum) || 1;
+      saveState();
+      renderSchedule();
+    }
+
+    function getDayState(dayKey) {
+      const weekKey = state.currentWeek || 1;
+      if (!state.weeks[weekKey]) state.weeks[weekKey] = {};
+      if (!state.weeks[weekKey][dayKey]) {
+        const tpl = DAYS_TEMPLATE.find((d) => d.key === dayKey);
+        state.weeks[weekKey][dayKey] = {
+          done: false,
+          rpe: 7,
+          note: '',
+          swim: { enabled: false, meters: 1000, minutes: 25, stroke: 'Crol suave', rpe: 3, hr: '' },
+          boxing: { ...(tpl?.boxingDefault || { enabled: false, rounds: 5, focus: 'Saco / técnica', rpe: 6 }), done: false },
+          exercises: []
+        };
+      }
+      return state.weeks[weekKey][dayKey];
+    }
+
+    function moveDayPlan(dayIndex, direction) {
+      const targetIndex = dayIndex + direction;
+      if (targetIndex < 0 || targetIndex >= DAYS_TEMPLATE.length) return;
+      const weekKey = state.currentWeek || 1;
+      const aKey = DAYS_TEMPLATE[dayIndex].key;
+      const bKey = DAYS_TEMPLATE[targetIndex].key;
+      const aState = cloneDefault(getDayState(aKey));
+      const bState = cloneDefault(getDayState(bKey));
+      state.weeks[weekKey][aKey] = bState;
+      state.weeks[weekKey][bKey] = aState;
+      saveState();
+      renderSchedule();
+      showToast(`Rutina movida entre ${DAYS_TEMPLATE[dayIndex].label} y ${DAYS_TEMPLATE[targetIndex].label}`);
+    }
+
+    function restoreDayTemplate(dayKey) {
+      const tpl = DAYS_TEMPLATE.find((d) => d.key === dayKey);
+      if (!tpl) return;
+      const weekKey = state.currentWeek || 1;
+      state.weeks[weekKey][dayKey] = {
+        done: false,
+        rpe: 7,
+        note: '',
+        swim: { enabled: false, meters: 1000, minutes: 25, stroke: 'Crol suave', rpe: 3, hr: '' },
+        boxing: { ...(tpl.boxingDefault || { enabled: false, rounds: 5, focus: 'Saco / técnica', rpe: 6 }), done: false },
+        exercises: (tpl.gymExercises || []).map((ex, i) => ({
+          id: `${dayKey}_ex_${Date.now()}_${i}`,
+          name: ex.name,
+          sets: ex.sets,
+          reps: ex.reps,
+          rir: ex.rir,
+          done: false
+        }))
+      };
+      saveState();
+      renderSchedule();
+      showToast(`Base restaurada para ${tpl.label}`);
+    }
+
+    function toggleDayDone(dayKey) {
+      const ds = getDayState(dayKey);
+      ds.done = !ds.done;
+      saveState();
+      renderSchedule();
+    }
+
+    function updateDayRpe(dayKey, val) {
+      const ds = getDayState(dayKey);
+      ds.rpe = Number(val) || 7;
+      saveState();
+    }
+
+    function updateDayNote(dayKey, val) {
+      const ds = getDayState(dayKey);
+      ds.note = val;
+      saveState();
+    }
+
+    function toggleDaySwim(dayKey) {
+      const ds = getDayState(dayKey);
+      ds.swim = ds.swim || { enabled: false, meters: 1000, minutes: 25, stroke: 'Crol suave', rpe: 3, hr: '' };
+      ds.swim.enabled = !ds.swim.enabled;
+      saveState();
+      renderSchedule();
+    }
+
+    function updateDaySwimMeters(dayKey, meters) {
+      const ds = getDayState(dayKey);
+      ds.swim.meters = Number(meters) || 0;
+      saveState();
+      renderSchedule();
+    }
+
+    function toggleDayBoxing(dayKey) {
+      const ds = getDayState(dayKey);
+      ds.boxing.enabled = !ds.boxing.enabled;
+      saveState();
+      renderSchedule();
+    }
+
+    function toggleDayBoxingDone(dayKey) {
+      const ds = getDayState(dayKey);
+      ds.boxing.done = !ds.boxing.done;
+      saveState();
+      renderSchedule();
+    }
+
+    function updateDayBoxingField(dayKey, field, val) {
+      const ds = getDayState(dayKey);
+      ds.boxing[field] = field === 'rounds' || field === 'rpe' ? Number(val) || 0 : val;
+      saveState();
+    }
+
+    function toggleDayExerciseDone(dayKey, exId) {
+      const ds = getDayState(dayKey);
+      const ex = (ds.exercises || []).find((e) => e.id === exId);
+      if (ex) {
+        ex.done = !ex.done;
+        saveState();
+        renderSchedule();
+      }
+    }
+
+    function updateDayExerciseField(dayKey, exId, field, val) {
+      const ds = getDayState(dayKey);
+      const ex = (ds.exercises || []).find((e) => e.id === exId);
+      if (ex) {
+        ex[field] = field === 'sets' ? Number(val) || 1 : val;
+        saveState();
+      }
+    }
+
+    function addDayExercise(dayKey) {
+      const ds = getDayState(dayKey);
+      ds.exercises = ds.exercises || [];
+      ds.exercises.push({
+        id: `${dayKey}_ex_${Date.now()}`,
+        name: 'Ejercicio extra',
+        sets: 3,
+        reps: '10',
+        rir: '3',
+        done: false
+      });
+      saveState();
+      renderSchedule();
+    }
+
+    function removeDayExercise(dayKey, exId) {
+      const ds = getDayState(dayKey);
+      ds.exercises = (ds.exercises || []).filter((e) => e.id !== exId);
+      saveState();
+      renderSchedule();
+    }
+
+    function renderSchedule() {
+      const week = state.currentWeek || 1;
+      document.getElementById('weekRirBadge').textContent = WEEK_RIR[week] || 'RIR 3-4';
+      document.querySelectorAll('.week-btn').forEach((btn) => {
+        const active = Number(btn.dataset.week) === week;
+        btn.classList.toggle('bg-sky-500/20', active);
+        btn.classList.toggle('text-sky-200', active);
+        btn.classList.toggle('border-sky-400/50', active);
+      });
+
+      const container = document.getElementById('scheduleContainer');
+      let doneCount = 0;
+      let swimMetersTotal = 0;
+
+      container.innerHTML = DAYS_TEMPLATE.map((day, idx) => {
+        const ds = getDayState(day.key);
+        if (ds.done) doneCount += 1;
+        if (ds.swim?.enabled) swimMetersTotal += Number(ds.swim.meters || 0);
+
+        const exHtml = (ds.exercises || []).map((ex) => `
+          <div class="grid grid-cols-12 gap-1.5 items-center bg-appBg/90 border border-borderSubtle/70 rounded-xl px-2.5 py-2 text-xs">
+            <button type="button" onclick="toggleDayExerciseDone('${day.key}','${ex.id}')" class="col-span-1 w-5 h-5 rounded-md border ${ex.done ? 'bg-emerald-500 border-emerald-400 text-slate-950' : 'border-borderSubtle text-transparent'} font-black flex items-center justify-center">✓</button>
+            <input type="text" value="${escapeHtml(ex.name)}" onchange="updateDayExerciseField('${day.key}','${ex.id}','name',this.value)" class="col-span-5 bg-transparent text-slate-100 font-medium focus:outline-none" />
+            <input type="number" min="1" value="${ex.sets}" onchange="updateDayExerciseField('${day.key}','${ex.id}','sets',this.value)" title="Series" class="col-span-2 bg-card border border-borderSubtle rounded-lg px-1.5 py-1 text-center text-[11px]" />
+            <input type="text" value="${escapeHtml(ex.reps)}" onchange="updateDayExerciseField('${day.key}','${ex.id}','reps',this.value)" title="Reps" class="col-span-2 bg-card border border-borderSubtle rounded-lg px-1.5 py-1 text-center text-[11px]" />
+            <div class="col-span-2 flex items-center gap-1">
+              <input type="text" value="${escapeHtml(ex.rir)}" onchange="updateDayExerciseField('${day.key}','${ex.id}','rir',this.value)" title="RIR" class="w-full bg-card border border-borderSubtle rounded-lg px-1 py-1 text-center text-[11px] text-amber-300" />
+              <button type="button" onclick="removeDayExercise('${day.key}','${ex.id}')" class="text-slate-500 hover:text-rose-400 text-xs px-0.5">×</button>
+            </div>
+          </div>
+        `).join('');
+
+        return `
+          <div class="bg-card border ${ds.done ? 'border-emerald-500/40' : 'border-borderSubtle'} rounded-3xl p-4 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2.5">
+                <button type="button" onclick="toggleDayDone('${day.key}')" class="w-6 h-6 rounded-xl border ${ds.done ? 'bg-emerald-500 border-emerald-400 text-slate-950' : 'border-borderSubtle bg-appBg text-transparent'} font-black flex items-center justify-center shrink-0">✓</button>
+                <div>
+                  <h3 class="text-sm font-black text-white">${day.label}</h3>
+                  <p class="text-[11px] text-slate-400">${escapeHtml(day.focus)}</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" onclick="moveDayPlan(${idx}, -1)" ${idx === 0 ? 'disabled' : ''} class="px-2 py-1 rounded-lg text-[11px] font-bold bg-appBg border border-borderSubtle text-slate-300 disabled:opacity-30" title="Mover al día anterior">↑</button>
+                <button type="button" onclick="moveDayPlan(${idx}, 1)" ${idx === DAYS_TEMPLATE.length - 1 ? 'disabled' : ''} class="px-2 py-1 rounded-lg text-[11px] font-bold bg-appBg border border-borderSubtle text-slate-300 disabled:opacity-30" title="Mover al día siguiente">↓</button>
+                <button type="button" onclick="restoreDayTemplate('${day.key}')" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-cardAlt border border-borderSubtle text-slate-400 hover:text-white">Base</button>
+              </div>
+            </div>
+
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[10px] font-extrabold uppercase tracking-wider text-sky-400">Gimnasio (Series · Reps · RIR)</span>
+                <button type="button" onclick="addDayExercise('${day.key}')" class="text-[11px] font-bold text-sky-300 hover:underline">+ Ejercicio</button>
+              </div>
+              ${exHtml || '<p class="text-[11px] text-slate-500">Sin ejercicios asignados hoy.</p>'}
+            </div>
+
+            <div class="bg-appBg/70 border border-borderSubtle/70 rounded-2xl p-2.5 space-y-2">
+              <div class="flex items-center justify-between">
+                <label class="flex items-center gap-2 text-xs font-bold text-amber-200 cursor-pointer">
+                  <input type="checkbox" ${ds.boxing?.enabled ? 'checked' : ''} onchange="toggleDayBoxing('${day.key}')" class="accent-amber-400" />
+                  Boxeo
+                </label>
+                ${ds.boxing?.enabled ? `
+                  <button type="button" onclick="toggleDayBoxingDone('${day.key}')" class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold ${ds.boxing.done ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-cardAlt text-slate-400 border border-borderSubtle'}">
+                    ${ds.boxing.done ? 'Completado' : 'Pendiente'}
+                  </button>
+                ` : ''}
+              </div>
+              ${ds.boxing?.enabled ? `
+                <div class="grid grid-cols-3 gap-2 text-xs">
+                  <input type="number" min="1" max="20" value="${ds.boxing.rounds || 4}" onchange="updateDayBoxingField('${day.key}','rounds',this.value)" placeholder="Rounds" class="bg-card border border-borderSubtle rounded-lg px-2 py-1 text-white" />
+                  <input type="text" value="${escapeHtml(ds.boxing.focus || '')}" onchange="updateDayBoxingField('${day.key}','focus',this.value)" placeholder="Enfoque" class="col-span-2 bg-card border border-borderSubtle rounded-lg px-2 py-1 text-white" />
+                </div>
+              ` : ''}
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+              ${day.canSwim ? `
+                <button type="button" onclick="toggleDaySwim('${day.key}')" class="px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold border ${ds.swim?.enabled ? 'bg-sky-500/20 text-sky-200 border-sky-400/50' : 'bg-appBg text-slate-400 border-borderSubtle'}">
+                  Natación Z1: ${ds.swim?.enabled ? `${ds.swim.meters} m` : 'Off'}
+                </button>
+                ${ds.swim?.enabled ? `
+                  <select onchange="updateDaySwimMeters('${day.key}', this.value)" class="bg-appBg border border-borderSubtle rounded-xl px-2 py-1 text-[11px] text-sky-200">
+                    <option value="500" ${ds.swim.meters === 500 ? 'selected' : ''}>500 m</option>
+                    <option value="1000" ${ds.swim.meters === 1000 ? 'selected' : ''}>1000 m</option>
+                    <option value="1500" ${ds.swim.meters === 1500 ? 'selected' : ''}>1500 m</option>
+                  </select>
+                ` : ''}
+              ` : '<span class="text-[11px] text-slate-500">Sin descarga Z1</span>'}
+
+              <div class="flex items-center gap-2 ml-auto">
+                <span class="text-[10px] font-bold text-slate-400">RPE</span>
+                <input type="number" min="1" max="10" value="${ds.rpe || 7}" onchange="updateDayRpe('${day.key}', this.value)" class="w-14 bg-appBg border border-borderSubtle rounded-xl px-2 py-1 text-xs text-center text-white" />
+                <button type="button" onclick="startRestTimer(90)" class="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-amber-500/15 text-amber-200 border border-amber-500/30">Timer 90s</button>
+              </div>
+            </div>
+
+            <input type="text" value="${escapeHtml(ds.note || '')}" onchange="updateDayNote('${day.key}', this.value)" placeholder="Notas del día / sensaciones..." class="w-full bg-appBg border border-borderSubtle/80 rounded-xl px-3 py-1.5 text-xs text-slate-200" />
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('kpiWeekDone').textContent = `${doneCount}/7`;
+      document.getElementById('kpiSwimMeters').textContent = `${swimMetersTotal} m`;
+      renderExtras();
+    }
+
+    function addExtraSession() {
+      const title = document.getElementById('extraTitle').value.trim();
+      const duration = Number(document.getElementById('extraDuration').value || 0);
+      const calories = Number(document.getElementById('extraCalories').value || 0);
+      const rpe = Number(document.getElementById('extraRpe').value || 7);
+      if (!title || duration <= 0) {
+        showToast('Ingresa nombre y minutos');
+        return;
+      }
+      state.extras.unshift({
+        id: 'ex_' + Date.now(),
+        title,
+        duration,
+        calories,
+        rpe,
+        date: new Date().toLocaleDateString('es-CL')
+      });
+      document.getElementById('extraTitle').value = '';
+      document.getElementById('extraDuration').value = '';
+      document.getElementById('extraCalories').value = '';
+      document.getElementById('extraRpe').value = '';
+      saveState();
+      renderExtras();
+      showToast('Sesión extra guardada');
+    }
+
+    function renderExtras() {
+      document.getElementById('kpiExtrasCount').textContent = String(state.extras.length);
+      const el = document.getElementById('extrasList');
+      if (!el) return;
+      if (!state.extras.length) {
+        el.innerHTML = '<p class="text-[11px] text-slate-500">Sin partidos ni extras registrados.</p>';
+        return;
+      }
+      el.innerHTML = state.extras.map((ex) => `
+        <div class="flex items-center justify-between bg-appBg border border-borderSubtle/70 rounded-xl px-3 py-2 text-xs">
+          <div>
+            <span class="font-bold text-white">${escapeHtml(ex.title)}</span>
+            <p class="text-[11px] text-slate-400">${ex.duration} min · RPE ${ex.rpe}${ex.calories ? ` · ${ex.calories} kcal` : ''}</p>
+          </div>
+          <span class="text-[10px] text-slate-500">${ex.date}</span>
+        </div>
+      `).join('');
+    }
+
+    function renderGymBlock(blockKey, containerId) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      const list = state.gym?.[blockKey] || [];
+      container.innerHTML = list.map((ex) => `
+        <div class="bg-card border border-borderSubtle rounded-3xl p-4 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-extrabold text-white">${escapeHtml(ex.name)}</h3>
+            <button type="button" onclick="startRestTimer(90)" class="px-2.5 py-1 rounded-xl text-[11px] font-bold bg-amber-500/15 text-amber-200 border border-amber-500/30">Descanso 90s</button>
+          </div>
+          <div class="space-y-1.5">
+            ${ex.sets.map((s, idx) => `
+              <div class="grid grid-cols-12 gap-2 items-center bg-appBg border border-borderSubtle/70 rounded-xl px-3 py-1.5 text-xs">
+                <span class="col-span-2 text-slate-400 font-bold">S${idx + 1}</span>
+                <input type="number" value="${s.weight}" onchange="updateGymSet('${blockKey}','${ex.id}',${idx},'weight',this.value)" class="col-span-4 bg-card border border-borderSubtle rounded-lg px-2 py-1 text-white text-center" />
+                <input type="number" value="${s.reps}" onchange="updateGymSet('${blockKey}','${ex.id}',${idx},'reps',this.value)" class="col-span-3 bg-card border border-borderSubtle rounded-lg px-2 py-1 text-white text-center" />
+                <button type="button" onclick="toggleGymSetDone('${blockKey}','${ex.id}',${idx})" class="col-span-3 py-1 rounded-lg font-extrabold ${s.done ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-cardAlt text-slate-400 border border-borderSubtle'}">${s.done ? 'Hecha' : 'Marcar'}</button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function updateGymSet(blockKey, exId, setIdx, field, val) {
+      const ex = state.gym[blockKey].find((e) => e.id === exId);
+      if (!ex || !ex.sets[setIdx]) return;
+      ex.sets[setIdx][field] = Number(val) || 0;
+      saveState();
+      renderProgress();
+    }
+
+    function toggleGymSetDone(blockKey, exId, setIdx) {
+      const ex = state.gym[blockKey].find((e) => e.id === exId);
+      if (!ex || !ex.sets[setIdx]) return;
+      ex.sets[setIdx].done = !ex.sets[setIdx].done;
+      saveState();
+      renderGymBlock(blockKey, blockKey === 'legs' ? 'gym-legs' : 'gym-upper');
+      renderProgress();
+    }
+
+    function calcErgPace() {
+      const meters = Number(document.getElementById('ergMeters')?.value || 0);
+      const sec = Number(document.getElementById('ergTimeSec')?.value || 0);
+      const out = document.getElementById('ergPaceOutput');
+      if (!out) return;
+      if (meters <= 0 || sec <= 0) {
+        out.textContent = 'Pace: --:-- /500m';
+        return;
+      }
+      const pace500 = (sec / meters) * 500;
+      const m = Math.floor(pace500 / 60);
+      const s = Math.round(pace500 % 60).toString().padStart(2, '0');
+      out.textContent = `Pace: ${m}:${s} /500m`;
+    }
+
+    function saveErgLog() {
+      const machine = document.getElementById('ergMachine').value;
+      const meters = Number(document.getElementById('ergMeters').value || 0);
+      const timeSec = Number(document.getElementById('ergTimeSec').value || 0);
+      if (meters <= 0 || timeSec <= 0) return;
+      const paceSec = (timeSec / meters) * 500;
+      state.ergLogs.unshift({
+        id: 'erg_' + Date.now(),
+        machine,
+        meters,
+        timeSec,
+        paceSec,
+        date: new Date().toLocaleDateString('es-CL')
+      });
+      saveState();
+      renderErgHistory();
+      renderProgress();
+      showToast('Marca de ergómetro guardada');
+    }
+
+    function renderErgHistory() {
+      const el = document.getElementById('ergHistory');
+      if (!el) return;
+      if (!state.ergLogs.length) {
+        el.innerHTML = '<p class="text-[11px] text-slate-500">Sin marcas registradas aún.</p>';
+        return;
+      }
+      el.innerHTML = state.ergLogs.slice(0, 6).map((e) => {
+        const m = Math.floor(e.paceSec / 60);
+        const s = Math.round(e.paceSec % 60).toString().padStart(2, '0');
+        return `
+          <div class="flex items-center justify-between bg-appBg border border-borderSubtle/70 rounded-xl px-3 py-2 text-xs">
+            <span class="font-bold text-white">${escapeHtml(e.machine)} · ${e.meters} m</span>
+            <span class="text-sky-300 font-extrabold">${m}:${s} /500m</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function setSwimPreset(meters) {
+      document.getElementById('swimMetersInput').value = meters;
+      updateSwimPacePreview();
+    }
+
+    function updateSwimPacePreview() {
+      const meters = Number(document.getElementById('swimMetersInput')?.value || 0);
+      const mins = Number(document.getElementById('swimMinutesInput')?.value || 0);
+      const badge = document.getElementById('swimPaceBadge');
+      if (!badge) return;
+      if (meters <= 0 || mins <= 0) {
+        badge.textContent = '--:-- /100m';
+        return;
+      }
+      const pace100 = (mins * 60) / (meters / 100);
+      const m = Math.floor(pace100 / 60);
+      const s = Math.round(pace100 % 60).toString().padStart(2, '0');
+      badge.textContent = `${m}:${s} /100m`;
+    }
+
+    function saveSwimLog() {
+      const meters = Number(document.getElementById('swimMetersInput').value || 0);
+      const minutes = Number(document.getElementById('swimMinutesInput').value || 0);
+      const stroke = document.getElementById('swimStrokeInput').value;
+      const hr = document.getElementById('swimHrInput').value;
+      const zone1 = document.getElementById('swimZone1Input').checked;
+      const note = document.getElementById('swimNoteInput').value.trim();
+      if (meters <= 0) return;
+      state.swimLogs.unshift({
+        id: 'sw_' + Date.now(),
+        meters,
+        minutes,
+        stroke,
+        hr,
+        zone1,
+        note,
+        date: new Date().toLocaleDateString('es-CL')
+      });
+      saveState();
+      renderSwimHistory();
+      renderProgress();
+      showToast('Sesión de natación guardada');
+    }
+
+    function renderSwimHistory() {
+      const el = document.getElementById('swimHistory');
+      if (!el) return;
+      if (!state.swimLogs.length) {
+        el.innerHTML = '<p class="text-xs text-slate-500">Sin sesiones de natación registradas.</p>';
+        return;
+      }
+      el.innerHTML = state.swimLogs.map((s) => `
+        <div class="bg-card border border-borderSubtle rounded-2xl p-3 text-xs flex items-center justify-between">
+          <div>
+            <span class="font-extrabold text-white">${s.meters} m · ${escapeHtml(s.stroke)}</span>
+            <p class="text-slate-400">${s.minutes} min${s.hr ? ` · FC ${s.hr}` : ''}${s.note ? ` · ${escapeHtml(s.note)}` : ''}</p>
+          </div>
+          <span class="text-[10px] text-sky-300 font-bold">${s.zone1 ? 'Z1' : 'Libre'}</span>
+        </div>
+      `).join('');
+    }
+
+    function addWater(liters) {
+      state.waterLiters = Math.min(6, Number(((state.waterLiters || 0) + liters).toFixed(2)));
+      saveState();
+      renderNutrition();
+    }
+
+    function toggleMealDone(id) {
+      const meal = state.meals.find((m) => m.id === id);
+      if (!meal) return;
+      meal.done = !meal.done;
+      saveState();
+      renderNutrition();
+    }
+
+    function addCustomMeal() {
+      const time = document.getElementById('newMealTime').value || '19:30';
+      const name = document.getElementById('newMealName').value.trim();
+      const desc = document.getElementById('newMealDesc').value.trim();
+      if (!name) return;
+      state.meals.push({
+        id: 'm_' + Date.now(),
+        time,
+        name,
+        desc: desc || 'Porción personalizada',
+        reminder: false,
+        done: false
+      });
+      document.getElementById('newMealName').value = '';
+      document.getElementById('newMealDesc').value = '';
+      saveState();
+      renderNutrition();
+    }
+
+    function renderNutrition() {
+      const waterEl = document.getElementById('waterCounterLabel');
+      if (waterEl) waterEl.textContent = `${Number(state.waterLiters || 0).toFixed(2)} / 3.0 L`;
+
+      const notifBtn = document.getElementById('notifToggleBtn');
+      if (notifBtn) {
+        notifBtn.textContent = state.notificationsEnabled ? 'Activados' : 'Activar';
+        notifBtn.classList.toggle('bg-emerald-500/20', !!state.notificationsEnabled);
+        notifBtn.classList.toggle('text-emerald-200', !!state.notificationsEnabled);
+      }
+
+      const container = document.getElementById('nutritionMealsContainer');
+      if (!container) return;
+      container.innerHTML = state.meals.map((m) => `
+        <div class="bg-card border ${m.done ? 'border-emerald-500/40' : 'border-borderSubtle'} rounded-2xl p-3 flex items-start justify-between gap-3">
+          <div class="flex items-start gap-2.5">
+            <button type="button" onclick="toggleMealDone('${m.id}')" class="mt-0.5 w-5 h-5 rounded-lg border ${m.done ? 'bg-emerald-500 border-emerald-400 text-slate-950' : 'border-borderSubtle bg-appBg text-transparent'} font-black text-xs flex items-center justify-center shrink-0">✓</button>
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-black text-sky-300 tabular-nums">${escapeHtml(m.time)}</span>
+                <span class="text-xs font-extrabold text-white">${escapeHtml(m.name)}</span>
+              </div>
+              <p class="text-[11px] text-slate-400 mt-0.5">${escapeHtml(m.desc)}</p>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function toggleMealNotifications() {
+      state.notificationsEnabled = !state.notificationsEnabled;
+      saveState();
+      setupMealNotifier();
+      renderNutrition();
+      showToast(state.notificationsEnabled ? 'Avisos en app activados' : 'Avisos desactivados');
+    }
+
+    function setupMealNotifier() {
+      clearInterval(mealNotifInterval);
+      if (!state.notificationsEnabled) return;
+      mealNotifInterval = setInterval(() => {
+        const now = new Date();
+        const hhmm = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+        const today = now.toISOString().slice(0, 10);
+        state.meals.forEach((m) => {
+          const key = `${today}_${m.id}`;
+          if (m.reminder && m.time === hhmm && !state.notifiedToday[key]) {
+            state.notifiedToday[key] = true;
+            saveState();
+            showToast(`Hora de ${m.name} (${m.time})`);
+          }
+        });
+      }, 30000);
+    }
+
+    function exportNutritionICS() {
+      const today = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+      const lines = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//HYBRID OS//Pauta Maite Solano//ES'
+      ];
+      state.meals.forEach((m, idx) => {
+        const [hh, mm] = (m.time || '08:00').split(':');
+        lines.push(
+          'BEGIN:VEVENT',
+          `UID:hybrid-meal-${idx}-${today}@hybrid-os`,
+          `DTSTART:${today}T${hh.padStart(2, '0')}${mm.padStart(2, '0')}00`,
+          `SUMMARY:${m.name} · HYBRID OS`,
+          `DESCRIPTION:${(m.desc || '').replace(/\n/g, ' ')}`,
+          'END:VEVENT'
+        );
+      });
+      lines.push('END:VCALENDAR');
+      const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'pauta-sebastian-valdebenito.ics';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Calendario .ICS exportado');
+    }
+
+    function renderProgress() {
+      const totalSwim = state.swimLogs.reduce((acc, s) => acc + Number(s.meters || 0), 0);
+      document.getElementById('progressSwimTotal').textContent = `${totalSwim} m`;
+      document.getElementById('progressSwimSessions').textContent = `${state.swimLogs.length} sesiones Z1`;
+
+      document.getElementById('progressErgCount').textContent = `${state.ergLogs.length} marcas registradas`;
+      if (state.ergLogs.length) {
+        const best = Math.min(...state.ergLogs.map((e) => e.paceSec));
+        const m = Math.floor(best / 60);
+        const s = Math.round(best % 60).toString().padStart(2, '0');
+        document.getElementById('progressBestErg').textContent = `${m}:${s}`;
+      } else {
+        document.getElementById('progressBestErg').textContent = '--:--';
+      }
+
+      let legVol = 0;
+      state.gym.legs.forEach((ex) => {
+        ex.sets.forEach((set) => {
+          if (set.done) legVol += Number(set.weight || 0) * Number(set.reps || 0);
+        });
+      });
+      document.getElementById('progressLegVolume').textContent = `${legVol.toLocaleString('es-CL')} kg`;
+    }
+
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `hybrid-os-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Respaldo JSON exportado');
+    }
+
+    function importBackupFile(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          state = { ...createDefaultState(), ...JSON.parse(String(reader.result || '{}')) };
+          saveState();
+          initAllRenders();
+          showToast('Respaldo restaurado');
+        } catch (e) {
+          showToast('Archivo JSON no válido');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function resetDemoConfirm() {
+      state = createDefaultState();
+      saveState();
+      initAllRenders();
+      showToast('Datos reiniciados');
+    }
+
+    function saveGeminiKey() {
+      state.geminiKey = document.getElementById('geminiApiKeyInput').value.trim();
+      saveState();
+    }
+
+    function quickGeminiPrompt(text) {
+      document.getElementById('geminiPromptInput').value = text;
+      sendGeminiMessage();
+    }
+
+    function clearGeminiChat() {
+      state.geminiChat = [];
+      saveState();
+      renderGeminiChat();
+    }
+
+    function renderGeminiChat() {
+      document.getElementById('geminiApiKeyInput').value = state.geminiKey || '';
+      const el = document.getElementById('geminiMessages');
+      el.innerHTML = state.geminiChat.map((m) => `
+        <div class="rounded-2xl p-3 text-xs leading-relaxed ${m.role === 'user' ? 'bg-sky-500/20 text-sky-100 ml-6' : 'bg-appBg border border-borderSubtle text-slate-200 mr-6'}">
+          <span class="text-[10px] font-extrabold uppercase block mb-1 ${m.role === 'user' ? 'text-sky-300' : 'text-emerald-300'}">${m.role === 'user' ? 'Tú' : 'Gemini'}</span>
+          ${escapeHtml(m.text)}
+        </div>
+      `).join('');
+      el.scrollTop = el.scrollHeight;
+    }
+
+    async function sendGeminiMessage() {
+      const input = document.getElementById('geminiPromptInput');
+      const prompt = input.value.trim();
+      if (!prompt) return;
+      input.value = '';
+
+      state.geminiChat.push({ role: 'user', text: prompt });
+      saveState();
+      renderGeminiChat();
+
+      if (!state.geminiKey) {
+        const fallback = 'Agrega tu Gemini API Key arriba para responder en vivo. Como referencia: mantén RIR 2-4 en piernas, agua 3 L/día, creatina 5g y colaciones según la pauta de Maite Solano.';
+        state.geminiChat.push({ role: 'model', text: fallback });
+        saveState();
+        renderGeminiChat();
+        return;
+      }
+
+      const contextSummary = `Semana ${state.currentWeek} (${WEEK_RIR[state.currentWeek]}). Extras: ${state.extras.length}. Agua hoy: ${state.waterLiters}L. Natación registros: ${state.swimLogs.length}.`;
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(state.geminiKey)}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [
+                { role: 'user', parts: [{ text: `Contexto: ${contextSummary}\nPregunta: ${prompt}` }] }
+              ]
+            })
+          }
+        );
+        const data = await res.json();
+        const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text || 'No pude obtener respuesta.';
+        state.geminiChat.push({ role: 'model', text: reply });
+      } catch (err) {
+        state.geminiChat.push({ role: 'model', text: 'Error de conexión con Gemini.' });
+      }
+      saveState();
+      renderGeminiChat();
+    }
+
+    function initAllRenders() {
+      renderProfilePhoto();
+      renderSchedule();
+      renderGymBlock('legs', 'gym-legs');
+      renderGymBlock('upper', 'gym-upper');
+      calcErgPace();
+      renderErgHistory();
+      updateSwimPacePreview();
+      renderSwimHistory();
+      renderNutrition();
+      renderWatchLogs();
+      renderProgress();
+      renderGeminiChat();
+      setupMealNotifier();
+    }
+
+    window.addEventListener('DOMContentLoaded', initAllRenders);
+  </script>
+</body>
+</html>
